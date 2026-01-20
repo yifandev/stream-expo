@@ -1,24 +1,31 @@
+import Avatar from "@/components/Avatar";
+import { FormInput } from "@/components/FormInput";
+import { useProfileForm } from "@/hooks/useAuthForm";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/AuthProvider";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
+import { Controller } from "react-hook-form";
 import {
   ActivityIndicator,
   Alert,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-export default function Account() {
+export default function Profile() {
   const { session } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [username, setUsername] = useState("");
-  const [website, setWebsite] = useState("");
-  const [fullName, setFullName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useProfileForm();
 
   useEffect(() => {
     if (session) getProfile();
@@ -31,7 +38,7 @@ export default function Account() {
 
       const { data, error, status } = await supabase
         .from("profiles")
-        .select(`username, website, avatar_url,full_name`)
+        .select(`full_name, username, website, avatar_url`)
         .eq("id", session?.user.id)
         .single();
       if (error && status !== 406) {
@@ -39,10 +46,12 @@ export default function Account() {
       }
 
       if (data) {
-        setUsername(data.username);
-        setWebsite(data.website);
-        setAvatarUrl(data.avatar_url);
-        setFullName(data.full_name);
+        reset({
+          full_name: data.full_name || "",
+          username: data.username || "",
+          website: data.website || "",
+        });
+        setAvatarUrl(data.avatar_url || "");
       }
     } catch (error) {
       if (error instanceof Error) {
@@ -53,16 +62,11 @@ export default function Account() {
     }
   }
 
-  async function updateProfile({
-    username,
-    website,
-    avatar_url,
-    full_name,
-  }: {
-    username: string;
-    website: string;
-    avatar_url: string;
-    full_name: string;
+  async function updateProfile(data: {
+    full_name?: string;
+    username?: string;
+    website?: string;
+    avatar_url?: string;
   }) {
     try {
       setLoading(true);
@@ -70,10 +74,10 @@ export default function Account() {
 
       const updates = {
         id: session?.user.id,
-        username,
-        website,
-        avatar_url,
-        full_name,
+        full_name: data.full_name || "",
+        username: data.username || "",
+        website: data.website || "",
+        avatar_url: data.avatar_url || "",
         updated_at: new Date(),
       };
 
@@ -93,161 +97,183 @@ export default function Account() {
     }
   }
 
-  if (loading && !username) {
-    return (
-      <View className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="#3b82f6" />
-        <Text className="mt-4 text-gray-600">Loading profile...</Text>
-      </View>
-    );
-  }
+  const onSubmit = (data: any) => {
+    updateProfile({
+      ...data,
+      avatar_url: avatarUrl || data.avatar_url,
+    });
+  };
 
   return (
     <KeyboardAwareScrollView
-      showsVerticalScrollIndicator={false}
       bottomOffset={20}
-      className="flex-1 p-4"
+      showsVerticalScrollIndicator={false}
+      className="flex-1"
     >
-      <View className="mb-4">
-        {/* Profile Info Card */}
-        <View className="mb-6 items-center">
-          <View className="h-24 w-24 items-center justify-center rounded-full bg-blue-400">
-            <Text className="text-3xl font-bold text-white">
-              {username?.[0]?.toUpperCase() ||
-                session?.user?.email?.[0]?.toUpperCase() ||
-                "U"}
-            </Text>
-          </View>
-          <Text className="mt-4 text-xl font-semibold text-gray-900">
-            {username || "No username set"}
-          </Text>
-          <Text className="text-gray-500 ">{session?.user?.email}</Text>
+      <View className="container mx-auto px-4 py-8 max-w-md">
+        {/* Avatar Section */}
+        <View className="items-center mb-8">
+          <Avatar
+            size={120}
+            url={avatarUrl}
+            onUpload={(url: string) => {
+              setAvatarUrl(url);
+              updateProfile({ avatar_url: url });
+            }}
+          />
         </View>
 
-        {/* Email Field */}
-        <View className="mb-4">
-          <Text className="mb-2 text-sm font-medium text-gray-700">Email</Text>
-          <View className="flex-row items-center rounded-xl border border-gray-200 bg-gray-50 px-4">
-            {/* Icon email dari Ionicons */}
-            <Ionicons name="mail" size={20} color="#3b82f6" className="mr-3" />
-
-            <Text className="flex-1 py-4 text-gray-600">
-              {session?.user?.email}
-            </Text>
-          </View>
-        </View>
-
-        {/* Username Field */}
-        <View className="mb-4">
-          <Text className="mb-2 text-sm font-medium text-gray-700">
-            Username
-          </Text>
-          <View className="flex-row items-center rounded-xl border border-gray-200 bg-white px-4">
-            <Ionicons
-              name="person"
-              size={20}
-              color="#3b82f6"
-              className="mr-3"
-            />
-            <TextInput
-              className="flex-1 py-4 text-gray-900"
-              placeholder="Enter your username"
-              value={username}
-              onChangeText={setUsername}
-              placeholderTextColor="#9ca3af"
-            />
-          </View>
-        </View>
-
-        {/* Full_Name field */}
-        <View className="mb-4">
-          <Text className="mb-2 text-sm font-medium text-gray-700">
-            Full Name
-          </Text>
-          <View className="flex-row items-center rounded-xl border border-gray-200 bg-white px-4">
-            <Ionicons
-              name="person"
-              size={20}
-              color="#3b82f6"
-              className="mr-3"
-            />
-            <TextInput
-              className="flex-1 py-4 text-gray-900"
-              placeholder="Enter your Fullname"
-              value={fullName}
-              onChangeText={setFullName}
-              placeholderTextColor="#9ca3af"
-            />
-          </View>
-        </View>
-
-        {/* Website Field */}
+        {/* Email Display */}
         <View className="mb-6">
-          <Text className="mb-2 text-sm font-medium text-gray-700">
-            Website
+          <Text className="text-sm font-medium text-gray-700 mb-2">
+            Email Address
           </Text>
-          <View className="flex-row items-center rounded-xl border border-gray-200 bg-white px-4">
-            {/* Icon globe dari Ionicons */}
-            <Ionicons
-              name="globe"
-              size={20}
-              color={"#3b82f6"}
-              className="mr-3"
-            />
-
-            <TextInput
-              className="flex-1 py-4 text-gray-900"
-              placeholder="https://example.com"
-              value={website}
-              onChangeText={setWebsite}
-              placeholderTextColor="#9ca3af"
-              keyboardType="url"
-              autoCapitalize="none"
-            />
+          <View className="bg-gray-100 border border-gray-300 rounded-xl px-4 py-3">
+            <Text className="text-gray-900">{session?.user?.email}</Text>
           </View>
+          <Text className="text-xs text-gray-500 mt-1">
+            Email cannot be changed
+          </Text>
         </View>
 
-        {/* Update Button */}
-        <TouchableOpacity
-          className={`rounded-xl py-4 ${loading ? "bg-blue-200" : "bg-blue-400"}`}
-          onPress={() =>
-            updateProfile({
-              username,
-              website,
-              avatar_url: avatarUrl,
-              full_name: fullName,
-            })
-          }
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <Text className="text-center text-base font-semibold text-white">
-              Update Profile
-            </Text>
-          )}
-        </TouchableOpacity>
-      </View>
+        {/* Profile Form */}
+        <View className="gap-2 space-y-5">
+          <Controller
+            control={control}
+            name="full_name"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View>
+                <Text className="text-sm font-medium text-gray-700 mb-2">
+                  Full Name
+                </Text>
+                <FormInput
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  placeholder="Enter your full name"
+                  error={!!errors.full_name}
+                  loading={loading}
+                  autoCapitalize="words"
+                />
+                {errors.full_name && (
+                  <Text className="text-rose-500 text-xs mt-1">
+                    {errors.full_name.message}
+                  </Text>
+                )}
+              </View>
+            )}
+          />
 
-      {/* Sign Out Button */}
-      <TouchableOpacity
-        className="rounded-xl border border-red-200 bg-red-50 py-4"
-        onPress={() => supabase.auth.signOut()}
-      >
-        <Text className="text-center text-base font-semibold text-red-600">
-          Sign Out
-        </Text>
-      </TouchableOpacity>
+          <Controller
+            control={control}
+            name="username"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View>
+                <Text className="text-sm font-medium text-gray-700 mb-2">
+                  Username
+                </Text>
+                <FormInput
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  placeholder="Enter username"
+                  error={!!errors.username}
+                  loading={loading}
+                />
+                {errors.username && (
+                  <Text className="text-rose-500 text-xs mt-1">
+                    {errors.username.message}
+                  </Text>
+                )}
+                <Text className="text-xs text-gray-500 mt-1">
+                  Only letters, numbers, and underscores allowed
+                </Text>
+              </View>
+            )}
+          />
 
-      {/* Footer Info */}
-      <View className="mt-4 items-center mb-10">
-        <Text className="text-sm text-gray-400">
-          User ID: {session?.user?.id?.substring(0, 8)}...
-        </Text>
-        <Text className="mt-1 text-xs text-gray-400">
-          Last updated: {new Date().toLocaleDateString()}
-        </Text>
+          <Controller
+            control={control}
+            name="website"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <View>
+                <Text className="text-sm font-medium text-gray-700 mb-2">
+                  Website
+                </Text>
+                <FormInput
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  placeholder="https://example.com"
+                  error={!!errors.website}
+                  loading={loading}
+                  keyboardType="url"
+                />
+                {errors.website && (
+                  <Text className="text-rose-500 text-xs mt-1">
+                    {errors.website.message}
+                  </Text>
+                )}
+              </View>
+            )}
+          />
+        </View>
+
+        {/* Action Buttons */}
+        <View className="mt-8 space-y-4 gap-y-2">
+          <TouchableOpacity
+            onPress={handleSubmit(onSubmit)}
+            disabled={loading}
+            activeOpacity={0.8}
+            className={`
+      bg-indigo-600 rounded-xl py-4 px-6
+      flex-row items-center justify-center
+      shadow-sm shadow-indigo-200
+      ${loading ? "opacity-70" : "active:bg-indigo-700"}
+      ${errors && Object.keys(errors).length > 0 ? "opacity-70" : ""}
+    `}
+          >
+            {loading ? (
+              <View className="flex-row items-center space-x-3">
+                <ActivityIndicator size="small" color="white" />
+                <Text className="text-white font-semibold text-lg">
+                  Updating Profile...
+                </Text>
+              </View>
+            ) : (
+              <View className="flex-row items-center space-x-2 gap-x-2">
+                <Ionicons name="checkmark-circle" size={20} color="white" />
+                <Text className="text-white font-semibold text-lg">
+                  Update Profile
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          {/* Sign Out Button */}
+          <View className="">
+            <TouchableOpacity
+              onPress={() => supabase.auth.signOut()}
+              activeOpacity={0.8}
+              className="
+        bg-white border border-gray-200 rounded-xl py-4 px-6
+        flex-row items-center justify-center
+        shadow-sm active:bg-gray-50
+      "
+            >
+              <View className="flex-row items-center space-x-2 gap-x-2">
+                <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+                <Text className="text-rose-600 font-semibold text-lg">
+                  Sign Out
+                </Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          <Text className="text-center text-xs text-gray-500 mt-6">
+            Last updated: {new Date().toLocaleDateString()}
+          </Text>
+        </View>
       </View>
     </KeyboardAwareScrollView>
   );

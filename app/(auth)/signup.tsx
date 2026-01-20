@@ -191,11 +191,11 @@ export default function SignupScreen() {
             {/* Sign Up Button */}
             <TouchableOpacity
               className={`
-              bg-indigo-400 
+              bg-blue-600 
               rounded-xl py-4 items-center justify-center mb-6
-              ${loading ? "opacity-90" : "active:opacity-95 active:scale-[0.99]"}
-              shadow-lg shadow-indigo-500/25
-              border border-indigo-700/20
+              ${loading ? "opacity-90 bg-blue-200" : "active:opacity-95 active:scale-[0.99]"}
+              shadow-lg shadow-blue-500/25
+              border border-blue-700/20
             `}
               onPress={handleSubmit(signUpWithEmail)}
               disabled={loading}
@@ -212,12 +212,12 @@ export default function SignupScreen() {
 
             {/* Already have account */}
             <View className="flex-row justify-center pt-6 border-t border-gray-100">
-              <Text className="text-gray-600">Already have an account? </Text>
+              <Text className="text-gray-600">Sudah punya akun? </Text>
               <TouchableOpacity
                 onPress={() => router.back()}
                 disabled={loading}
               >
-                <Text className="text-indigo-600 font-semibold">Sign In</Text>
+                <Text className="text-blue-600 font-semibold">Masuk akun</Text>
               </TouchableOpacity>
             </View>
           </View>

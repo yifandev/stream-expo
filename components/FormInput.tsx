@@ -1,21 +1,24 @@
+// components/FormInput.tsx
 import React from "react";
 import { TextInput, View } from "react-native";
 
 interface FormInputProps {
-  value: string;
+  value: string | undefined;
   onChangeText: (text: string) => void;
   onBlur?: () => void;
   placeholder?: string;
   className?: string;
   error?: boolean;
   loading?: boolean;
-  keyboardType?: "default" | "email-address" | "numeric" | "phone-pad";
+  keyboardType?: "default" | "email-address" | "numeric" | "phone-pad" | "url";
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   secureTextEntry?: boolean;
+  multiline?: boolean;
+  numberOfLines?: number;
 }
 
 export function FormInput({
-  value,
+  value = "",
   onChangeText,
   onBlur,
   placeholder,
@@ -25,6 +28,8 @@ export function FormInput({
   keyboardType = "default",
   autoCapitalize = "none",
   secureTextEntry = false,
+  multiline = false,
+  numberOfLines = 1,
 }: FormInputProps) {
   return (
     <View className="relative">
@@ -37,6 +42,7 @@ export function FormInput({
               : "border-gray-300 bg-white text-gray-900"
           }
           ${loading ? "opacity-60" : ""}
+          ${multiline ? "min-h-[100px] text-top" : ""}
           ${className}
         `}
         onBlur={onBlur}
@@ -49,6 +55,9 @@ export function FormInput({
         secureTextEntry={secureTextEntry}
         editable={!loading}
         selectionColor={error ? "#f43f5e" : "#6366f1"}
+        multiline={multiline}
+        numberOfLines={numberOfLines}
+        textAlignVertical={multiline ? "top" : "center"}
       />
     </View>
   );

@@ -1,6 +1,8 @@
 import {
   LoginFormData,
   loginSchema,
+  ProfileFormData,
+  profileSchema,
   SignupFormData,
   signupSchema,
 } from "@/lib/schemas/auth.schema";
@@ -25,6 +27,18 @@ export const useSignupForm = () => {
       email: "",
       password: "",
       confirmPassword: "",
+    },
+    mode: "onBlur",
+  });
+};
+
+export const useProfileForm = (initialData?: Partial<ProfileFormData>) => {
+  return useForm<ProfileFormData>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: {
+      full_name: initialData?.full_name || "",
+      username: initialData?.username || "",
+      website: initialData?.website || "",
     },
     mode: "onBlur",
   });
